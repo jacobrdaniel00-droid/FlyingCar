@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R8 nitrogen hover</title>
+<meta name="claude:search" content="Animated flight-test playback of a blue mid-engine sports car lifted by four cold nitrogen jets, driven by a 1D real-gas model. Switch between a hover and a full-thrust hop, play or scrub the timeline, and watch tank pressure, temperature, jet speed and thrust against weight. Looks like a test-range camera view with an instrument strip and telemetry charts.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday engineering: a flight-test playback, exact and calm
+   IDEA the test-range camera feed with its telemetry strip underneath
+   PICTURE the car in side view on four N2 jets, shock diamonds, ground fog, altitude ladder
+   COLOUR open sky and concrete, electric-blue car with carbon parts, cyan for nitrogen, ink rules
+   TYPE Barlow Condensed for readouts and titles + Barlow for text
+   LAYOUT title and mode switch, full-width scene, transport bar, readouts, two charts, notes; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#16181b,#e8ebee);--mute:light-dark(#5d646c,#9aa3ad);--rule:light-dark(#d9dde1,#2a3037);--panel:light-dark(#f3f5f7,#171b20);--car:#1f5fe0;--carbon:#202429;--jet:light-dark(#0a8fae,#4fd0e8);--sky1:light-dark(#9ec9e6,#1b2a3d);--sky2:light-dark(#e4f0f7,#3a4a5e);--hill1:light-dark(#b9cbd6,#2b3846);--hill2:light-dark(#98aebb,#243039);--ground:light-dark(#c9c4b8,#3a3832);--pad:light-dark(#d9d6cf,#4a4842)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;padding:3px;background:var(--panel)}
+.seg button{font:600 16px "Barlow Condensed",sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--jet);outline-offset:2px}
+.scene{position:relative;height:clamp(300px,min(52vh,62vw),560px);border-radius:14px;overflow:hidden;background:var(--sky2)}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:14px;top:12px;font:600 14px "Barlow Condensed",sans-serif;background:color-mix(in srgb,var(--bg) 82%,transparent);padding:4px 10px;border-radius:6px}
+.transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;margin-top:14px}
+.play{width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;display:grid;place-items:center}
+.play svg{width:20px;height:20px}
+input[type=range]{width:100%;height:44px;accent-color:var(--jet);background:none}
+.clock{font:600 22px "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.speed button{min-height:44px;padding:0 12px;font-size:15px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));border-top:2px solid var(--ink);margin-top:18px}
+.read>div{padding:10px 12px 12px 0;border-bottom:1px solid var(--rule)}
+.read b{display:block;font:600 clamp(26px,3vw,34px)/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read b small{font-size:.55em;font-weight:500;color:var(--mute);margin-left:3px}
+.read span{font-size:14px;color:var(--mute)}
+.meter{height:6px;background:var(--rule);border-radius:3px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--jet)}
+.meter.tw i{background:var(--car)}
+.charts{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
+.chart h2{font:600 20px/1.2 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.chart p{margin:0 0 6px;font-size:14px;color:var(--mute)}
+.fig{position:relative;height:240px;cursor:crosshair;touch-action:none}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Barlow,sans-serif}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px 32px;border-top:1px solid var(--rule);padding-top:16px;font-size:15px}
+.notes h3{font:600 17px "Barlow Condensed",sans-serif;margin:0 0 2px}
+.notes p{margin:0;color:var(--mute)}
+@media(max-width:600px){.transport{grid-template-columns:auto minmax(0,1fr) auto}.speed{grid-column:1/-1;justify-self:start}.charts{grid-template-columns:minmax(0,1fr)}.fig{height:200px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+ <div><h1 id="title">Four nitrogen jets hold the car up for 4.9 seconds</h1>
+ <p class="lede" id="lede">A 1,650 kg mid-engine coupe carrying a 1 m³ tank of N2 at 300 bar, playing back the 1D real-gas model second by second.</p></div>
+ <div class="seg" role="group" aria-label="Scenario"><button id="m-hover" aria-pressed="true">Hover</button><button id="m-hop" aria-pressed="false">Full-thrust hop</button></div>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+ <div class="scene" id="scene"><svg id="sv" aria-label="Side view of the car on four nitrogen jets"></svg><div class="tag" id="phase">Ready</div></div>
+ <div class="transport">
+  <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 20 20" id="pi"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg></button>
+  <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time">
+  <div class="clock" id="clock">0.00 s</div>
+  <div class="seg speed" role="group" aria-label="Playback speed"><button data-s="0.25" aria-pressed="false">¼×</button><button data-s="0.5" aria-pressed="false">½×</button><button data-s="1" aria-pressed="true">1×</button></div>
+ </div>
+ <div class="read" id="read"></div>
+</div></main>
+<section class="band" style="padding-top:8px"><div class="wrap charts">
+ <div class="chart"><h2 id="c1h">Thrust against weight</h2><p>Total of four nozzles, kN. Drag across to scrub.</p><div class="fig" id="f1"><svg id="c1"></svg></div></div>
+ <div class="chart"><h2 id="c2h">Height</h2><p id="c2p"></p><div class="fig" id="f2"><svg id="c2"></svg></div></div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap notes">
+ <div><h3>Where the numbers come from</h3><p>n2_lift_sim.py base case: adiabatic real-gas tank, 20 bar regulator, four nozzles with a 60.8 mm throat and 103 mm exit. Fluent puts each nozzle 2.6 % below the model's thrust; this playback uses the model as is.</p></div>
+ <div><h3>Hover</h3><p>Thrust is throttled to equal weight, so the model holds a constant height. The car is drawn 0.5 m up so the hover is visible. It ends when the cooling, emptying tank can no longer make enough thrust.</p></div>
+ <div><h3>Hop</h3><p>Full thrust from rest. The tank runs dry at about 4.3 s, and the car coasts up to 34.7 m. The model stops at the peak; there is no gas left to land.</p></div>
+ <div><h3>What is drawn, not modelled</h3><p>Nozzle positions, the R8-style body, the fog and the ground cloud are illustration. Shock-cell spacing and jet length follow the Fluent nozzle run. Throttling is pulse-width, shown as a flicker.</p></div>
+</div></section>
+<script>
+{
+const D = {"hover":{"t":[0.0,0.04,0.08,0.12,0.16,0.2,0.24,0.28,0.32,0.36,0.4,0.44,0.48,0.52,0.56,0.6,0.64,0.68,0.72,0.76,0.8,0.84,0.88,0.92,0.96,1.0,1.04,1.08,1.12,1.16,1.2,1.24,1.28,1.32,1.36,1.4,1.44,1.48,1.52,1.56,1.6,1.64,1.68,1.72,1.76,1.8,1.84,1.88,1.92,1.96,2.0,2.04,2.08,2.12,2.16,2.2,2.24,2.28,2.32,2.36,2.4,2.44,2.48,2.52,2.56,2.6,2.64,2.68,2.72,2.76,2.8,2.84,2.88,2.92,2.96,3.0,3.04,3.08,3.12,3.16,3.2,3.24,3.28,3.32,3.36,3.4,3.44,3.48,3.52,3.56,3.6,3.64,3.68,3.72,3.76,3.8,3.84,3.88,3.92,3.96,4.0,4.04,4.08,4.12,4.16,4.2,4.24,4.28,4.32,4.36,4.4,4.44,4.48,4.52,4.56,4.6,4.64,4.68,4.72,4.76,4.8,4.84,4.88,4.9],"p":[300.0,295.875,291.789,287.742,283.733,279.763,275.83,271.935,268.078,264.258,260.475,256.729,253.019,249.346,245.708,242.106,238.54,235.009,231.513,228.052,224.625,221.233,217.874,214.55,211.258,208.001,204.776,201.584,198.425,195.297,192.202,189.139,186.107,183.107,180.138,177.199,174.291,171.414,168.567,165.749,162.961,160.203,157.474,154.773,152.102,149.458,146.844,144.256,141.697,139.165,136.661,134.183,131.733,129.309,126.911,124.539,122.194,119.874,117.579,115.31,113.066,110.846,108.651,106.48,104.334,102.211,100.113,98.037,95.986,93.957,91.951,89.968,88.008,86.07,84.154,82.261,80.389,78.539,76.71,74.903,73.116,71.351,69.606,67.882,66.178,64.494,62.83,61.187,59.562,57.958,56.373,54.807,53.26,51.732,50.223,48.733,47.261,45.808,44.373,42.956,41.557,40.176,38.812,37.467,36.139,34.828,33.535,32.26,31.001,29.76,28.536,27.329,26.138,24.965,23.809,22.67,21.548,20.442,19.348,18.265,17.192,16.129,15.074,14.549],"T":[293.15,292.032,290.914,289.793,288.672,287.549,286.424,285.298,284.171,283.042,281.911,280.779,279.645,278.51,277.373,276.234,275.093,273.951,272.806,271.66,270.512,269.362,268.21,267.056,265.9,264.742,263.582,262.419,261.254,260.087,258.918,257.746,256.571,255.395,254.215,253.033,251.848,250.66,249.47,248.277,247.08,245.881,244.678,243.473,242.264,241.052,239.836,238.617,237.394,236.167,234.937,233.703,232.465,231.222,229.976,228.725,227.47,226.21,224.946,223.677,222.403,221.124,219.839,218.55,217.254,215.954,214.647,213.335,212.016,210.691,209.36,208.022,206.677,205.326,203.967,202.601,201.227,199.845,198.455,197.056,195.649,194.233,192.808,191.373,189.929,188.474,187.009,185.532,184.045,182.546,181.034,179.51,177.974,176.423,174.859,173.28,171.686,170.076,168.45,166.806,165.145,163.465,161.766,160.046,158.305,156.542,154.755,152.944,151.107,149.242,147.349,145.426,143.47,141.481,139.455,137.391,135.286,133.136,130.928,128.655,126.31,123.885,121.368,120.072],"F":[24.549,24.531,24.514,24.496,24.479,24.461,24.443,24.426,24.408,24.39,24.372,24.354,24.336,24.318,24.3,24.282,24.264,24.246,24.228,24.21,24.192,24.174,24.155,24.137,24.119,24.101,24.082,24.064,24.045,24.027,24.008,23.99,23.971,23.952,23.934,23.915,23.896,23.877,23.858,23.84,23.821,23.802,23.783,23.764,23.744,23.725,23.706,23.687,23.668,23.648,23.629,23.61,23.59,23.571,23.551,23.532,23.512,23.492,23.473,23.453,23.433,23.413,23.393,23.373,23.354,23.333,23.313,23.293,23.273,23.253,23.233,23.212,23.192,23.172,23.151,23.131,23.11,23.089,23.069,23.048,23.027,23.006,22.985,22.964,22.943,22.922,22.901,22.88,22.859,22.837,22.816,22.795,22.773,22.752,22.73,22.708,22.687,22.665,22.643,22.621,22.599,22.577,22.555,22.532,22.51,22.488,22.465,22.443,22.42,22.397,22.375,22.352,22.329,22.306,22.282,22.259,22.236,22.212,22.189,22.165,22.14,22.116,22.091,22.078],"Fa":[31.914,31.915,31.916,31.917,31.917,31.917,31.917,31.919,31.92,31.921,31.921,31.921,31.92,31.922,31.924,31.925,31.925,31.925,31.924,31.926,31.928,31.929,31.93,31.93,31.929,31.93,31.932,31.934,31.935,31.935,31.935,31.935,31.936,31.938,31.94,31.941,31.941,31.941,31.941,31.943,31.945,31.947,31.948,31.948,31.948,31.948,31.951,31.953,31.955,31.956,31.957,31.957,31.956,31.959,31.962,31.964,31.966,31.966,31.966,31.966,31.969,31.973,31.976,31.978,31.979,31.98,31.98,31.983,31.991,31.997,32.003,32.007,32.011,32.014,32.017,32.028,32.038,32.047,32.055,32.062,32.068,32.073,32.085,32.1,32.114,32.127,32.139,32.149,32.159,32.17,32.194,32.216,32.237,32.256,32.274,32.291,32.307,32.339,32.372,32.405,32.435,32.464,32.492,32.518,32.56,32.611,32.66,32.708,32.754,32.797,32.839,32.903,32.984,33.061,33.136,33.209,33.278,32.315,30.485,28.646,26.799,24.889,23.015,22.097],"W":[24.549,24.531,24.514,24.496,24.479,24.461,24.443,24.426,24.408,24.39,24.372,24.354,24.336,24.318,24.3,24.282,24.264,24.246,24.228,24.21,24.192,24.174,24.155,24.137,24.119,24.101,24.082,24.064,24.045,24.027,24.008,23.99,23.971,23.952,23.934,23.915,23.896,23.877,23.858,23.84,23.821,23.802,23.783,23.764,23.744,23.725,23.706,23.687,23.668,23.648,23.629,23.61,23.59,23.571,23.551,23.532,23.512,23.492,23.473,23.453,23.433,23.413,23.393,23.373,23.354,23.333,23.313,23.293,23.273,23.253,23.233,23.212,23.192,23.172,23.151,23.131,23.11,23.089,23.069,23.048,23.027,23.006,22.985,22.964,22.943,22.922,22.901,22.88,22.859,22.837,22.816,22.795,22.773,22.752,22.73,22.708,22.687,22.665,22.643,22.621,22.599,22.577,22.555,22.532,22.51,22.488,22.465,22.443,22.42,22.397,22.375,22.352,22.329,22.306,22.282,22.259,22.236,22.212,22.189,22.165,22.14,22.116,22.091,22.078],"m":[302.439,300.652,298.863,297.07,295.273,293.473,291.669,289.862,288.052,286.238,284.421,282.6,280.775,278.947,277.116,275.28,273.442,271.599,269.753,267.904,266.05,264.194,262.333,260.469,258.601,256.729,254.853,252.974,251.091,249.204,247.314,245.419,243.521,241.619,239.712,237.802,235.888,233.97,232.048,230.122,228.192,226.258,224.32,222.378,220.431,218.481,216.526,214.567,212.604,210.636,208.664,206.688,204.707,202.722,200.732,198.738,196.74,194.737,192.729,190.716,188.699,186.677,184.651,182.619,180.583,178.542,176.495,174.444,172.388,170.327,168.261,166.19,164.113,162.032,159.945,157.853,155.756,153.653,151.545,149.431,147.312,145.187,143.056,140.92,138.778,136.63,134.476,132.317,130.151,127.979,125.8,123.616,121.425,119.228,117.024,114.813,112.596,110.372,108.142,105.904,103.659,101.406,99.147,96.88,94.605,92.322,90.032,87.733,85.426,83.111,80.787,78.454,76.112,73.761,71.4,69.029,66.648,64.256,61.841,59.399,56.928,54.425,51.885,50.599],"md":[44.62,44.706,44.792,44.878,44.963,45.049,45.135,45.223,45.311,45.398,45.486,45.573,45.661,45.751,45.84,45.93,46.02,46.109,46.199,46.291,46.383,46.475,46.567,46.66,46.752,46.845,46.94,47.035,47.13,47.225,47.32,47.415,47.513,47.611,47.71,47.808,47.907,48.005,48.104,48.206,48.308,48.411,48.514,48.616,48.719,48.822,48.929,49.037,49.144,49.252,49.36,49.468,49.576,49.689,49.803,49.916,50.03,50.145,50.259,50.374,50.493,50.614,50.735,50.856,50.978,51.1,51.223,51.347,51.473,51.599,51.726,51.854,51.982,52.112,52.242,52.376,52.51,52.646,52.783,52.921,53.059,53.199,53.342,53.487,53.633,53.781,53.93,54.081,54.233,54.387,54.543,54.702,54.862,55.025,55.189,55.355,55.523,55.695,55.87,56.048,56.228,56.41,56.596,56.784,56.977,57.176,57.377,57.583,57.791,58.004,58.22,58.446,58.679,58.917,59.161,59.409,59.663,60.102,60.745,61.438,62.192,63.095,64.074,64.589],"ve":[550.184,548.73,547.282,545.84,544.403,542.973,541.538,540.09,538.647,537.21,535.779,534.354,532.929,531.484,530.044,528.61,527.182,525.76,524.342,522.903,521.464,520.03,518.602,517.179,515.762,514.336,512.894,511.457,510.026,508.6,507.179,505.763,504.323,502.88,501.441,500.007,498.579,497.155,495.735,494.281,492.83,491.385,489.943,488.506,487.074,485.644,484.175,482.711,481.252,479.796,478.344,476.896,475.452,473.965,472.479,470.997,469.519,468.044,466.572,465.103,463.564,462.005,460.449,458.895,457.344,455.796,454.25,452.611,450.852,449.095,447.34,445.587,443.836,442.087,440.336,438.529,436.722,434.916,433.111,431.307,429.502,427.698,425.854,423.985,422.114,420.243,418.371,416.497,414.621,412.735,410.809,408.881,406.95,405.015,403.077,401.135,399.188,397.19,395.177,393.159,391.134,389.103,387.065,385.019,382.92,380.783,378.636,376.479,374.313,372.136,369.948,367.679,365.349,363.006,360.649,358.278,355.892,353.512,351.126,348.75,346.378,343.856,341.339,340.091],"h":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},"hop":{"t":[0.0,0.04,0.08,0.12,0.16,0.2,0.24,0.28,0.32,0.36,0.4,0.44,0.48,0.52,0.56,0.6,0.64,0.68,0.72,0.76,0.8,0.84,0.88,0.92,0.96,1.0,1.04,1.08,1.12,1.16,1.2,1.24,1.28,1.32,1.36,1.4,1.44,1.48,1.52,1.56,1.6,1.64,1.68,1.72,1.76,1.8,1.84,1.88,1.92,1.96,2.0,2.04,2.08,2.12,2.16,2.2,2.24,2.28,2.32,2.36,2.4,2.44,2.48,2.52,2.56,2.6,2.64,2.68,2.72,2.76,2.8,2.84,2.88,2.92,2.96,3.0,3.04,3.08,3.12,3.16,3.2,3.24,3.28,3.32,3.36,3.4,3.44,3.48,3.52,3.56,3.6,3.64,3.68,3.72,3.76,3.8,3.84,3.88,3.92,3.96,4.0,4.04,4.08,4.12,4.16,4.2,4.24,4.28,4.32,4.36,4.4,4.44,4.48,4.52,4.56,4.6,4.64,4.68,4.72,4.76,4.8,4.84,4.88,4.92,4.96,5.0,5.04,5.08,5.12,5.16,5.2,5.24,5.28],"p":[300.0,294.643,289.346,284.11,278.934,273.817,268.76,263.761,258.821,253.939,249.115,244.348,239.638,234.984,230.386,225.844,221.357,216.925,212.547,208.223,203.953,199.735,195.57,191.458,187.398,183.389,179.431,175.523,171.666,167.858,164.1,160.391,156.73,153.117,149.551,146.033,142.562,139.136,135.757,132.423,129.135,125.89,122.69,119.533,116.42,113.35,110.322,107.337,104.392,101.489,98.627,95.805,93.023,90.281,87.577,84.913,82.287,79.698,77.147,74.632,72.155,69.715,67.31,64.94,62.605,60.305,58.04,55.809,53.611,51.446,49.315,47.216,45.15,43.115,41.111,39.139,37.199,35.289,33.409,31.559,29.739,27.95,26.19,24.458,22.755,21.082,19.491,18.044,16.728,15.531,14.439,13.431,12.478,11.658,10.881,9.654,7.81,6.176,4.844,3.903,3.254,2.783,2.277,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059,2.059],"T":[293.15,291.696,290.239,288.777,287.312,285.843,284.37,282.893,281.412,279.926,278.437,276.943,275.444,273.941,272.433,270.92,269.402,267.88,266.352,264.819,263.28,261.736,260.186,258.631,257.07,255.502,253.928,252.348,250.761,249.167,247.566,245.958,244.343,242.72,241.089,239.45,237.803,236.147,234.483,232.809,231.126,229.433,227.73,226.017,224.293,222.558,220.811,219.053,217.282,215.498,213.701,211.891,210.065,208.225,206.369,204.498,202.61,200.703,198.779,196.835,194.871,192.887,190.88,188.85,186.796,184.716,182.611,180.476,178.312,176.116,173.886,171.622,169.32,166.978,164.592,162.161,159.681,157.15,154.56,151.909,149.191,146.403,143.535,140.578,137.524,134.365,131.196,128.154,125.238,122.446,119.77,117.172,114.592,112.262,109.95,106.053,100.051,96.769,93.592,90.939,88.822,87.082,84.949,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916,83.916],"F":[31.914,31.916,31.917,31.917,31.917,31.918,31.92,31.921,31.921,31.92,31.922,31.924,31.925,31.925,31.925,31.927,31.929,31.93,31.93,31.93,31.932,31.934,31.935,31.935,31.935,31.938,31.94,31.941,31.941,31.941,31.945,31.947,31.948,31.948,31.948,31.952,31.954,31.956,31.957,31.956,31.96,31.963,31.965,31.966,31.966,31.969,31.973,31.977,31.979,31.98,31.981,31.991,32.0,32.007,32.012,32.016,32.028,32.041,32.053,32.063,32.071,32.084,32.105,32.124,32.14,32.155,32.169,32.202,32.232,32.26,32.285,32.308,32.355,32.402,32.445,32.486,32.523,32.594,32.666,32.734,32.799,32.863,32.982,33.096,33.205,33.308,30.726,28.27,25.969,23.823,21.906,21.289,18.245,16.781,19.612,27.735,32.243,32.173,26.208,19.054,13.084,10.681,9.954,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"Fa":[31.914,31.916,31.917,31.917,31.917,31.918,31.92,31.921,31.921,31.92,31.922,31.924,31.925,31.925,31.925,31.927,31.929,31.93,31.93,31.93,31.932,31.934,31.935,31.935,31.935,31.938,31.94,31.941,31.941,31.941,31.945,31.947,31.948,31.948,31.948,31.952,31.954,31.956,31.957,31.956,31.96,31.963,31.965,31.966,31.966,31.969,31.973,31.977,31.979,31.98,31.981,31.991,32.0,32.007,32.012,32.016,32.028,32.041,32.053,32.063,32.071,32.084,32.105,32.124,32.14,32.155,32.169,32.202,32.232,32.26,32.285,32.308,32.355,32.402,32.445,32.486,32.523,32.594,32.666,32.734,32.799,32.863,32.982,33.096,33.205,33.308,30.726,28.27,25.969,23.823,21.906,21.289,18.245,16.781,19.612,27.735,32.243,32.173,26.208,19.054,13.084,10.681,9.954,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"W":[24.549,24.526,24.503,24.48,24.457,24.434,24.411,24.388,24.364,24.341,24.317,24.294,24.27,24.246,24.222,24.198,24.174,24.15,24.126,24.102,24.077,24.053,24.028,24.004,23.979,23.954,23.929,23.904,23.879,23.854,23.828,23.803,23.777,23.752,23.726,23.7,23.674,23.648,23.622,23.596,23.569,23.543,23.516,23.49,23.463,23.436,23.409,23.381,23.354,23.327,23.299,23.271,23.244,23.216,23.188,23.159,23.131,23.102,23.074,23.045,23.016,22.987,22.958,22.928,22.898,22.869,22.839,22.809,22.778,22.748,22.717,22.686,22.655,22.624,22.592,22.56,22.528,22.496,22.463,22.43,22.397,22.364,22.33,22.296,22.261,22.226,22.192,22.16,22.13,22.102,22.076,22.051,22.027,22.006,21.986,21.952,21.898,21.84,21.791,21.756,21.73,21.712,21.691,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682,21.682],"m":[302.439,300.115,297.783,295.443,293.095,290.739,288.375,286.002,283.621,281.231,278.834,276.427,274.012,271.588,269.156,266.715,264.265,261.806,259.338,256.861,254.375,251.879,249.374,246.86,244.336,241.803,239.26,236.707,234.145,231.572,228.99,226.397,223.794,221.18,218.557,215.922,213.277,210.621,207.954,205.276,202.587,199.886,197.174,194.45,191.714,188.966,186.207,183.434,180.649,177.851,175.041,172.218,169.381,166.53,163.665,160.787,157.895,154.987,152.064,149.126,146.173,143.205,140.22,137.217,134.198,131.161,128.107,125.034,121.942,118.83,115.698,112.546,109.372,106.176,102.955,99.711,96.443,93.149,89.827,86.475,83.093,79.682,76.237,72.753,69.231,65.67,62.183,58.919,55.867,53.015,50.349,47.825,45.381,43.227,41.142,37.752,32.234,26.288,21.309,17.69,15.127,13.225,11.131,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207,10.207],"md":[58.007,58.209,58.411,58.612,58.812,59.018,59.228,59.436,59.643,59.85,60.066,60.283,60.499,60.713,60.929,61.154,61.379,61.603,61.826,62.052,62.287,62.521,62.755,62.987,63.223,63.469,63.714,63.959,64.203,64.448,64.708,64.966,65.224,65.48,65.737,66.011,66.285,66.558,66.831,67.102,67.39,67.683,67.975,68.266,68.557,68.859,69.174,69.489,69.803,70.117,70.434,70.778,71.121,71.465,71.808,72.151,72.522,72.902,73.282,73.663,74.044,74.444,74.871,75.3,75.73,76.161,76.6,77.092,77.587,78.083,78.583,79.085,79.662,80.25,80.842,81.438,82.039,82.747,83.476,84.212,84.956,85.719,86.665,87.625,88.598,89.584,83.998,78.578,73.436,68.606,64.211,63.475,55.394,51.913,63.47,114.995,155.228,137.905,104.348,74.291,52.255,48.158,59.382,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"ve":[550.184,548.294,546.412,544.538,542.672,540.79,538.902,537.021,535.149,533.285,531.391,529.501,527.62,525.746,523.875,521.973,520.079,518.192,516.313,514.43,512.52,510.616,508.719,506.83,504.935,503.009,501.09,499.178,497.272,495.364,493.416,491.475,489.54,487.611,485.686,483.709,481.736,479.769,477.807,475.849,473.846,471.831,469.82,467.813,465.81,463.749,461.621,459.495,457.371,455.25,453.095,450.678,448.261,445.845,443.429,441.012,438.531,436.027,433.521,431.011,428.499,425.946,423.333,420.714,418.088,415.454,412.805,410.088,407.36,404.619,401.864,399.095,396.236,393.351,390.446,387.519,384.569,381.498,378.382,375.235,372.055,368.83,365.402,361.927,358.405,354.834,351.383,348.209,345.236,342.373,339.775,334.951,336.659,334.892,310.633,221.75,189.238,222.403,253.126,275.406,290.237,265.059,193.052,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"h":[0.0,0.003,0.011,0.024,0.042,0.064,0.091,0.123,0.16,0.201,0.248,0.299,0.356,0.417,0.483,0.554,0.631,0.712,0.798,0.89,0.986,1.088,1.194,1.306,1.423,1.545,1.673,1.805,1.943,2.086,2.234,2.388,2.547,2.711,2.881,3.056,3.236,3.422,3.613,3.81,4.012,4.22,4.433,4.652,4.876,5.106,5.341,5.582,5.829,6.081,6.339,6.603,6.873,7.148,7.429,7.715,8.008,8.306,8.61,8.92,9.236,9.558,9.886,10.22,10.56,10.906,11.258,11.616,11.98,12.351,12.728,13.111,13.5,13.896,14.298,14.706,15.121,15.543,15.971,16.406,16.847,17.295,17.751,18.213,18.682,19.159,19.642,20.131,20.623,21.117,21.611,22.105,22.597,23.086,23.57,24.054,24.541,25.034,25.533,26.035,26.533,27.024,27.507,27.978,28.433,28.872,29.294,29.701,30.091,30.465,30.824,31.166,31.492,31.802,32.097,32.375,32.638,32.884,33.115,33.33,33.53,33.713,33.881,34.033,34.169,34.289,34.394,34.483,34.556,34.613,34.655,34.681,34.692]}};
+const MODES = {
+ hover:{title:"Four nitrogen jets hold the car up for 4.9 seconds",c2:"Tank pressure",c2p:"Tank, bar. Falls from 300 to 15 bar as the gas leaves and cools.",k2:"p",u2:"bar",lift:0.5},
+ hop:{title:"Full thrust throws the car 34.7 m into the air",c2:"Height",c2p:"Metres above the pad. The tank is empty by about 4.3 s; the car coasts to the peak.",k2:"h",u2:"m",lift:0}
+};
+const CAR_L = 4.43, NOZ = [1.38, 2.92], R_WHEEL = 0.34;
+let mode = "hover", t = 0, playing = false, speed = 1, last = 0;
+const $ = id => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const d = () => D[mode];
+const tmax = () => d().t[d().t.length - 1];
+function at(key, tt){ const T = d().t, V = d()[key]; if (tt <= T[0]) return V[0]; for (let i = 1; i < T.length; i++){ if (T[i] >= tt){ const f = (tt - T[i-1]) / (T[i] - T[i-1]); return V[i-1] + f * (V[i] - V[i-1]); } } return V[V.length - 1]; }
+const FMAX = Math.max(...D.hover.Fa, ...D.hop.Fa);
+
+function carSVG(k){
+ const body = "M4.43,0.44 C4.42,0.3 4.38,0.2 4.28,0.15 L3.95,0.14 A0.42,0.42 0 0 1 3.13,0.14 L1.32,0.14 A0.42,0.42 0 0 1 0.48,0.14 L0.12,0.16 C0.04,0.2 0,0.35 0,0.55 L0.02,0.82 C0.1,0.95 0.4,1 1,1.03 C1.4,1.14 1.7,1.23 2.1,1.24 C2.6,1.24 2.95,1.12 3.3,0.9 C3.7,0.8 4.1,0.72 4.35,0.62 C4.42,0.57 4.44,0.5 4.43,0.44 Z";
+ const glass = "M1.62,1.16 C1.95,1.21 2.4,1.21 2.66,1.14 L3.17,0.9 L2.45,0.9 L1.5,0.97 Z";
+ const blade = "M1.2,0.24 L1.62,0.24 C1.72,0.5 1.74,0.72 1.66,0.92 L1.28,0.95 C1.36,0.7 1.32,0.45 1.2,0.24 Z";
+ const wheel = x => `<g transform="translate(${x},${R_WHEEL})"><circle r="${R_WHEEL}" fill="#141618"/><circle r="0.25" fill="#3b4046"/><circle r="0.225" fill="#1c1f23"/>${[0,36,72,108,144,180,216,252,288,324].map(a => `<rect x="-0.014" y="0.04" width="0.028" height="0.18" fill="#454b52" transform="rotate(${a})"/>`).join("")}<circle r="0.05" fill="#5a6168"/><path d="M-0.08,0.12 A0.15,0.15 0 0 0 0.08,0.12 L0.07,0.19 L-0.07,0.19 Z" fill="#c23b2e" transform="rotate(200)"/></g>`;
+ return `<g transform="scale(${k},${-k})">
+  <ellipse cx="2.2" cy="0.62" rx="2.1" ry="0.05" fill="#000" opacity="0"/>
+  <path d="${body}" fill="var(--car)"/>
+  <path d="M0.02,0.82 C0.1,0.95 0.4,1 1,1.03 C1.4,1.14 1.7,1.23 2.1,1.24 C2.6,1.24 2.95,1.12 3.3,0.9 C3.7,0.8 4.1,0.72 4.35,0.62" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="0.025"/>
+  <path d="M0.12,0.16 L4.28,0.15 L4.3,0.24 L0.06,0.27 Z" fill="#000" opacity=".22"/>
+  <path d="${blade}" fill="var(--carbon)"/>
+  <path d="M3.28,0.875 C3.7,0.78 4.1,0.70 4.34,0.6 L4.36,0.64 C4.1,0.73 3.7,0.81 3.3,0.905 Z" fill="var(--carbon)"/>
+  <path d="M3.9,0.15 L4.36,0.15 L4.47,0.1 L3.88,0.1 Z" fill="var(--carbon)"/>
+  <path d="M1.32,0.15 L3.13,0.15 L3.13,0.2 L1.32,0.21 Z" fill="var(--carbon)"/>
+  <path d="M0.3,1.0 L0.34,1.16 L0.4,1.16 L0.38,1.0 Z M0.62,1.02 L0.64,1.16 L0.7,1.16 L0.7,1.02 Z" fill="var(--carbon)"/>
+  <path d="M-0.06,1.15 L0.82,1.17 L0.84,1.22 L-0.05,1.21 Z" fill="var(--carbon)"/><path d="M-0.08,1.08 L0.0,1.08 L0.02,1.26 L-0.07,1.25 Z" fill="var(--carbon)"/>
+  <path d="${glass}" fill="#1d2833"/><path d="M1.7,1.15 C2,1.19 2.35,1.19 2.55,1.14 L2.6,1.1 L1.75,1.11 Z" fill="#fff" opacity=".18"/>
+  <path d="M2.2,0.9 L2.25,0.3" stroke="#000" stroke-opacity=".25" stroke-width="0.012"/>
+  <path d="M4.05,0.66 L4.36,0.58 L4.33,0.54 L4.02,0.61 Z" fill="#eef3f7"/>
+  <path d="M0.02,0.72 L0.22,0.74 L0.22,0.68 L0.02,0.66 Z" fill="#c23b2e"/>
+  ${[0.35,0.5,0.65,0.8].map(x => `<rect x="${x}" y="0.92" width="0.09" height="0.04" fill="#2b2f34"/>`).join("")}
+  ${wheel(0.9)}${wheel(3.54)}
+  ${NOZ.map(x => `<path d="M${x-0.04},0.14 L${x+0.04},0.14 L${x+0.052},0.02 L${x-0.052},0.02 Z" fill="#6b7279"/>`).join("")}
+ </g>`;
+}
+function jet(x, y, k, frac, on){
+ // core length follows thrust; shock cells every ~0.27 m (Fluent run)
+ const L = (1.2 + 2.6 * frac) * k, w0 = 0.052 * k, cells = Math.max(1, Math.floor(L / (0.27 * k)));
+ let s = `<g opacity="${on.toFixed(2)}"><path d="M${x - w0},${y} L${x + w0},${y} L${x + w0 * 3.2},${y + L} L${x - w0 * 3.2},${y + L} Z" fill="url(#gj)" stroke="var(--jet)" stroke-opacity=".35" stroke-width="1"/>`;
+ for (let i = 0; i < cells; i++){ const cy = y + (i + 0.5) * 0.27 * k, hw = w0 * (0.9 - i * 0.06), a = 0.85 - i / cells * 0.7; s += `<path d="M${x},${cy - 0.13 * k} L${x + hw},${cy} L${x},${cy + 0.13 * k} L${x - hw},${cy} Z" fill="#fff" opacity="${a.toFixed(2)}"/>`; }
+ return s + `</g>`;
+}
+function scene(){
+ const sv = $("sv"), W = sv.clientWidth, H = sv.clientHeight; if (!W) return;
+ const F = at("F", t), Fa = at("Fa", t), h0 = at("h", t), md = MODES[mode];
+ const ease = x => Math.max(0, Math.min(1, x));
+ const lift = md.lift * ease(t / 0.4) * (mode === "hover" ? ease((tmax() - t) / 0.3) : 1);
+ const h = h0 + lift;
+ const k = Math.min(W * 0.46 / CAR_L, H * 0.2);
+ const gy0 = H - 34, camTop = H * 0.34;
+ const carY0 = gy0 - h * k;
+ const shift = Math.max(0, camTop - (carY0 - 1.3 * k));
+ const gy = gy0 + shift, carX = W * 0.5 - CAR_L * k / 2, carY = carY0 + shift;
+ const duty = Fa > 0 ? F / Fa : 0, frac = F / FMAX;
+ const pwm = reduce ? 1 : (((t * 9) % 1) < Math.max(duty, 0.05) ? 1 : 0.35);
+ const on = F > 0.05 ? (0.45 + 0.55 * frac) * (duty > 0.98 ? 1 : pwm) : 0;
+ let s = `<defs><linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient>
+  <linearGradient id="gj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fe6fb" stop-opacity="1"/><stop offset=".55" stop-color="#c9f1ff" stop-opacity=".75"/><stop offset="1" stop-color="#e6f8ff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="gf"><stop offset="0" stop-color="#eef6fb" stop-opacity=".9"/><stop offset="1" stop-color="#eef6fb" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="url(#gs)"/>`;
+ const hz = gy - 70 + shift * 0.15;
+ s += `<path d="M0,${hz} C${W*.15},${hz-60} ${W*.3},${hz-20} ${W*.45},${hz-48} S${W*.8},${hz-10} ${W},${hz-56} L${W},${H} L0,${H} Z" fill="var(--hill1)"/>`;
+ s += `<path d="M0,${hz+30} C${W*.2},${hz} ${W*.4},${hz+26} ${W*.6},${hz+6} S${W*.9},${hz+24} ${W},${hz+12} L${W},${H} L0,${H} Z" fill="var(--hill2)"/>`;
+ s += `<rect x="0" y="${gy}" width="${W}" height="${H}" fill="var(--ground)"/><rect x="${W*.5-3.4*k}" y="${gy}" width="${6.8*k}" height="${Math.max(6, 0.25*k)}" fill="var(--pad)"/>`;
+ // altitude ladder
+ const step = k >= 24 ? 1 : k >= 11 ? 2 : 5; let lad = "";
+ for (let m = 0; m <= Math.ceil(gy / k) + step; m += step){ const y = gy - m * k; if (y < 8 || y > H) continue; lad += `<line x1="${W-46}" x2="${W-34}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-opacity=".55"/><text x="${W-30}" y="${y+4}" font-size="12" fill="var(--ink)" fill-opacity=".75">${m} m</text>`; }
+ s += lad;
+ // ground cloud while low
+ const g = F > 0.05 ? Math.max(0, 1 - h / 9) * frac : 0;
+ if (g > 0.02) s += `<ellipse cx="${W*.5}" cy="${gy-2}" rx="${(3 + 5*g) * k}" ry="${(0.25 + 0.7*g) * k}" fill="url(#gf)" opacity="${(0.25 + 0.7*g).toFixed(2)}"/>`;
+ // jets: far pair first, lighter
+ const by = carY - 0.02 * k;
+ NOZ.forEach(x => { s += `<g opacity=".55">${jet(carX + (x + 0.07) * k, by, k, frac, on)}</g>`; });
+ s += `<ellipse cx="${W*.5}" cy="${gy}" rx="${2.1*k*Math.max(.35,1 - h/40)}" ry="${0.08*k}" fill="#000" opacity="${(0.28*Math.max(0,1-h/25)).toFixed(2)}"/>`;
+ s += `<g transform="translate(${carX},${carY})">${carSVG(k)}</g>`;
+ NOZ.forEach(x => { s += jet(carX + x * k, by, k, frac, on); });
+ if (on > 0) s += `<ellipse cx="${W*.5}" cy="${by + 0.6*k}" rx="${2.6*k}" ry="${0.5*k}" fill="url(#gf)" opacity="${(0.35*frac).toFixed(2)}"/>`;
+ sv.innerHTML = s;
+}
+function chart(svgId, series, yMax, unit){
+ const sv = $(svgId), W = sv.clientWidth, H = sv.clientHeight; if (!W) return;
+ const L = 40, R = W < 520 ? 10 : 16, T = 10, B = 26, X = v => L + v / tmax() * (W - L - R), Y = v => T + (1 - v / yMax) * (H - T - B);
+ const step = yMax > 100 ? 100 : yMax > 20 ? 10 : 5; let s = "";
+ for (let v = 0; v <= yMax + 1e-9; v += step) s += `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`;
+ for (let v = 0; v <= tmax(); v += 1) s += `<text x="${X(v)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${v} s</text>`;
+ series.forEach(o => { const T0 = d().t, V = d()[o.key]; s += `<path d="${T0.map((tt, i) => (i ? "L" : "M") + X(tt).toFixed(1) + "," + Y(V[i]).toFixed(1)).join("")}" fill="none" stroke="${o.c}" stroke-width="${o.w}" ${o.dash ? 'stroke-dasharray="5 4"' : ""}/>`; if (o.label && W > 360){ const i = Math.floor(V.length * o.at); s += `<text x="${X(T0[i])}" y="${Y(V[i]) + o.dy}" font-size="13" fill="${o.c}" font-weight="600">${o.label}</text>`; } });
+ const v = at(series[0].key, t);
+ s += `<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/><circle cx="${X(t)}" cy="${Y(v)}" r="4.5" fill="${series[0].c}" stroke="var(--bg)" stroke-width="2"/>`;
+ sv.innerHTML = s;
+ sv.dataset.l = L; sv.dataset.r = R;
+}
+function charts(){
+ const md = MODES[mode];
+ chart("c1", [{key:"F", c:"var(--jet)", w:3, label:"thrust used", at:0.15, dy:-8}, {key:"Fa", c:"var(--mute)", w:1.5, label:"available", at:0.6, dy:-8}, {key:"W", c:"var(--ink)", w:1.5, dash:1, label:"weight", at:0.85, dy:16}], 35, "kN");
+ const V = d()[md.k2], top = Math.max(...V); const ymax = md.k2 === "p" ? 300 : Math.ceil(top / 5) * 5;
+ chart("c2", [{key:md.k2, c:"var(--jet)", w:3}], ymax, md.u2);
+}
+function readouts(){
+ const F = at("F", t), Fa = at("Fa", t), Wt = at("W", t), m = at("m", t), m0 = d().m[0];
+ const r = [
+  ["Height", (at("h", t) + 0).toFixed(1), "m", ""],
+  ["Thrust ÷ weight", (F / Wt).toFixed(2), "", `<div class="meter tw"><i style="width:${Math.min(100, F / Wt / 1.4 * 100)}%"></i></div>`],
+  ["Tank pressure", at("p", t).toFixed(0), "bar", ""],
+  ["Tank gas", at("T", t).toFixed(0), "K", ""],
+  ["N2 left", m.toFixed(0), "kg", `<div class="meter"><i style="width:${(m / m0 * 100).toFixed(1)}%"></i></div>`],
+  ["Jet speed", at("ve", t).toFixed(0), "m/s", ""],
+  ["Mass flow", at("md", t).toFixed(1), "kg/s", ""],
+  ["Throttle", Fa > 0 ? (F / Fa * 100).toFixed(0) : "0", "%", ""]
+ ];
+ $("read").innerHTML = r.map(([l, v, u, x]) => `<div><b>${v}<small>${u}</small></b><span>${l}</span>${x}</div>`).join("");
+ const ph = t <= 0 ? "Ready" : t >= tmax() ? (mode === "hop" ? "Peak: 34.7 m, tank empty" : "Hover over: thrust below weight") : F < 0.05 ? "Tank dry, coasting up" : mode === "hop" ? "Full thrust" : "Hovering, throttled to weight";
+ $("phase").textContent = ph;
+ $("clock").textContent = t.toFixed(2) + " s";
+ $("scrub").value = Math.round(t / tmax() * 1000);
+}
+function draw(){ scene(); charts(); readouts(); }
+function setPlay(p){ playing = p; $("play").setAttribute("aria-label", p ? "Pause" : "Play"); $("pi").innerHTML = p ? '<path d="M4 3h4v14H4zM12 3h4v14h-4z" fill="currentColor"/>' : '<path d="M5 3l12 7-12 7z" fill="currentColor"/>'; if (p){ last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now){ if (!playing) return; t = Math.min(tmax(), t + (now - last) / 1000 * speed); last = now; draw(); if (t >= tmax()) setPlay(false); else requestAnimationFrame(tick); }
+function setMode(m){ mode = m; t = 0; setPlay(false); const md = MODES[m]; $("title").textContent = md.title; $("c2h").textContent = md.c2; $("c2p").textContent = md.c2p; $("m-hover").setAttribute("aria-pressed", m === "hover"); $("m-hop").setAttribute("aria-pressed", m === "hop"); draw(); }
+$("m-hover").onclick = () => setMode("hover");
+$("m-hop").onclick = () => setMode("hop");
+$("play").onclick = () => { if (t >= tmax()) t = 0; setPlay(!playing); };
+$("scrub").oninput = e => { t = e.target.value / 1000 * tmax(); setPlay(false); draw(); };
+document.querySelectorAll(".speed button").forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll(".speed button").forEach(o => o.setAttribute("aria-pressed", o === b)); });
+["f1", "f2"].forEach(id => { const f = $(id); const go = e => { const sv = f.querySelector("svg"), rc = sv.getBoundingClientRect(), L = +sv.dataset.l, R = +sv.dataset.r; t = Math.max(0, Math.min(tmax(), (e.clientX - rc.left - L) / (rc.width - L - R) * tmax())); setPlay(false); draw(); }; f.addEventListener("pointerdown", e => { f.setPointerCapture(e.pointerId); go(e); }); f.addEventListener("pointermove", e => { if (e.buttons) go(e); }); });
+document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.code === "Space"){ e.preventDefault(); $("play").click(); } });
+const ro = new ResizeObserver(draw); ro.observe($("scene")); ro.observe($("f1"));
+t = 1.6; draw();
+}
+</script>
+</body>
+</html>
